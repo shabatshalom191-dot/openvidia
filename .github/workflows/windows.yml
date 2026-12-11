@@ -1,0 +1,13 @@
+name: windows-build
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release --locked -p ov-app
+        working-directory: rust
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openvidia-windows
+          path: rust/target/release/openvidia-rs.exe
