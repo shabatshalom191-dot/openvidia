@@ -230,7 +230,31 @@ pub fn conv_key(system_block: &[Value], rest: &[Value]) -> String {
 pub fn fingerprint(msgs: &[Value]) -> String {
     digest(&msgs.iter().collect::<Vec<_>>())
 }
-
+/// Keep only the newest `max` images in `payload["messages"]`; older ones
+/// become a short text note. Returns true when something changed.
+pub fn cap_images(payload: &mut Value, max: usize) -> bool {
+    let Some(msgs) = payload.get_mut("messages").and_then(Value::as_array_mut) else {
+        return false;
+    };
+    let mut seen = 0usize;
+    let mut changed = false;
+    for m in msgs.iter_mut().rev() {
+        let Some(parts) = m.get_mut("content").and_then(Value::as_array_mut) else {
+            continue;
+        };
+        for part in parts.iter_mut().rev() {
+            if part.get("type").and_then(Value::as_str) != Some("image_url") {
+                continue;
+            }
+            seen += 1;
+            if seen > max {
+                *part = json!({"type": "text", "text": "[older image removed to fit the provider's image limit]"});
+                changed = true;
+            }
+        }
+    }
+    changed
+}
 /// Compact `payload["messages"]` in place; `true` when it changed.
 pub async fn compact_payload(st: &Arc<AppState>, payload: &mut Value) -> bool {
     let model = payload
