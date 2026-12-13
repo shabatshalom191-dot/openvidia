@@ -435,6 +435,9 @@ async fn catch_all(
             Ok(None) => {}
             Err(fail) => return failure_response(fail),
         }
+        if path.ends_with("chat/completions") && crate::compact::cap_images(p, 9) {
+            raw_body = None;
+        }        
         // Auto-compaction (`proxy_app.py:796-813`): chat requests only.
         if path.ends_with("chat/completions") && crate::compact::compact_payload(&st, p).await {
             raw_body = None;
